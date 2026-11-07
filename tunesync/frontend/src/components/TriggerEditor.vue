@@ -9,10 +9,13 @@
       </el-form-item>
 
       <el-form-item v-if="modelValue.type !== 'hourly'" label="执行时间">
-        <el-time-picker
+        <el-time-select
           :model-value="modelValue.time"
           format="HH:mm"
           value-format="HH:mm"
+          start="00:00"
+          end="23:45"
+          step="00:15"
           placeholder="选择时间"
           style="width: 160px"
           @change="(v) => set('time', v || '07:00')"
