@@ -239,9 +239,8 @@ async function runNow(row) {
   runningId.value = row.id
   try {
     const r = await api.runPlan(row.id)
-    ElMessage.success(r?.detail || '已触发执行')
+    ElMessage.success(r?.detail || '已触发执行，实时进度请在「任务中心」查看')
     await load()
-    router.push('/')
   } catch (e) {
     // 409 = 该任务正在运行中
     const msg = api.errText(e, '触发失败')

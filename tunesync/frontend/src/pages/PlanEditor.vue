@@ -137,7 +137,14 @@
               <el-form-item label="命名模板">
                 <el-input v-model="nameTemplateProxy" class="mono" placeholder="留空 = 使用全局设置（{name}）" />
                 <div class="muted tip">
-                  可用变量：{category} {name} {platform} {date}。默认保持源歌单原名；这里留空即跟随全局设置。
+                  命名模板可用变量（留空 = 跟随全局「{name}」，即保留源歌单原名）：
+                  <ul class="var-list">
+                    <li><code>{name}</code> 源歌单原名，如「抖音热歌榜」</li>
+                    <li><code>{category}</code> 场景分类代码，如 douyin / 抖音热歌</li>
+                    <li><code>{platform}</code> 来源平台名，如 酷狗 / 酷我 / 全平台聚合</li>
+                    <li><code>{date}</code> 执行日期，格式 YYYY-MM-DD</li>
+                  </ul>
+                  例：<code>[{platform}] {name} {date}</code> →「[酷狗] 抖音热歌榜 2026-11-07」。命名本身不带去重，靠「不重样」机制避免重复。
                 </div>
               </el-form-item>
               <el-form-item label="目标端">
@@ -301,7 +308,16 @@ function toggleGroup(g) {
   draft.plan.recipe.topic.scenes = [...set]
 }
 function onPlatforms(list) {
-  draft.plan.recipe.platforms = list.includes('all') ? ['all'] : (list.length ? list : ['all'])
+  // 「全平台聚合」与「具体平台」需能互相切换，而不是锁死在 all：
+  // 从 all 勾了某个具体平台 → 退出聚合、保留该平台；全部取消 → 自动回到聚合兜底。
+  const specifics = list.filter((p) => p !== 'all')
+  if (list.includes('all') && specifics.length) {
+    draft.plan.recipe.platforms = specifics
+  } else if (specifics.length === 0) {
+    draft.plan.recipe.platforms = ['all']
+  } else {
+    draft.plan.recipe.platforms = list
+  }
 }
 
 async function save(runAfter) {
@@ -325,8 +341,7 @@ async function save(runAfter) {
     ElMessage.success('计划已保存')
     if (runAfter && id) {
       await api.runPlan(id)
-      ElMessage.success('已触发执行')
-      router.push('/')
+      ElMessage.success('已触发执行，实时进度请在「任务中心」查看')
     }
   } catch (e) {
     saveError.value = api.errText(e, '保存失败')
@@ -356,5 +371,7 @@ onMounted(load)
 .source-nav { margin-bottom: 4px; }
 .step-bar { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--el-border-color-lighter); }
 .notes { font-size: 13px; line-height: 1.9; color: var(--el-text-color-regular); padding-left: 20px; }
+.var-list { margin: 6px 0 2px; padding-left: 18px; line-height: 1.9; }
+.var-list code, .muted.tip code { background: var(--el-fill-color-light); padding: 0 4px; border-radius: 3px; font-size: 12px; }
 @media (max-width: 900px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -4,7 +4,7 @@
     <div class="agent-bar">
       <div class="bar-left">
         <span class="bar-dot" />
-        <span class="bar-title">AI 音乐助手</span>
+        <span class="bar-title">音乐助手</span>
         <el-popover placement="bottom-start" trigger="click" :width="250" popper-class="mode-popper">
           <template #reference>
             <el-button text circle :icon="Setting" class="mode-icon" title="模式设置" />
