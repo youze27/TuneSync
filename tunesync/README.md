@@ -8,16 +8,18 @@
 
 ## 快速开始
 
-NAS 部署所需的文件都集中在 **`tunesync/deploy/`**（自包含目录：Dockerfile、
-compose、env 模板、app/config/frontend/tests 源码副本、requirements）。
+NAS 部署所需的文件都集中在 **`tunesync/deploy/`**。其中 Dockerfile、compose、
+`.env.example`、`.dockerignore` 入库；`app/ config/ frontend/ tests/`、`requirements*.txt`、
+`pytest.ini` 是 `tools\pack-deploy.cmd` 生成的**同步副本**，按 `.gitignore` 不入库。
 
-开发机上改完代码后，先把构建所需文件同步进 deploy 目录：
+所以从 GitHub 检出或下载压缩包后，先在仓库根同步一次：
 
 ```bat
 tools\pack-deploy.cmd
 ```
 
-然后把整个 `tunesync/deploy/` 文件夹拷到 NAS，在该目录内启动：
+确认 deploy 目录里出现 `app/ config/ frontend/ tests/ requirements.txt` 后，它才是自包含目录；
+把整个 `tunesync/deploy/` 文件夹拷到 NAS，在该目录内启动：
 
 ```bash
 # 1) 先准备三个东西：音乐库目录、LLM 配置、推送平台
@@ -39,6 +41,8 @@ docker compose up -d --build
 
 > 注意：deploy 里的 app/frontend 等是**同步副本**，不要在副本里改代码——
 > 改开发目录 `tunesync/app` 等原位后重跑 `pack-deploy.cmd` 再部署。
+> 跳过同步直接 `docker build` 会报 `failed to calculate checksum ... not found`：
+> 构建上下文是 `deploy/`，此时里面没有 `requirements.txt`、`app/`、`config/`、`frontend/`。
 
 首次启动会建库、扫描音乐库、从 `config.yaml` 灌入一个示例音源。
 UI 在「音源管理」「推送平台」里改配置，改完立即生效，不需要重启。

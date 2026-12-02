@@ -782,6 +782,11 @@ tunesync/
 NAS：  docker compose up -d --build   # 自包含构建，pull_policy: never
 ```
 
+- `tunesync/deploy/` 入库的只有 Dockerfile / docker-compose.yml / .env.example / .dockerignore；
+  `app/ config/ frontend/ tests/`、`requirements*.txt`、`pytest.ini` 都是由 `pack-deploy.cmd`
+  生成的同步副本，被 `.gitignore` 排除。因此**新克隆或源码压缩包必须先跑一次 pack-deploy**，
+  否则构建上下文里缺这些路径，`COPY requirements.txt` / `COPY app/` 会报
+  `failed to calculate checksum ... not found`（与 `.dockerignore` 规则无关）。
 - Dockerfile 多阶段：`runtime`（生产）在前、`test`（跑 pytest）在最后——**构建必须 `--target runtime`**。
 - 镜像保留 `tunesync/` 目录层（`/app/tunesync/app`），不摊平；刻意不装 apt 包（时区用 `ENV TZ` + zoneinfo，健康检查用 Python 发请求）。
 - 容器内已内置 Node 运行时（从 node:22-bookworm-slim 抠二进制），LX 沙箱开箱可用。

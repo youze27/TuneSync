@@ -130,7 +130,15 @@ flowchart LR
 
 ## 快速开始
 
-部署所需的全部文件都在 **`tunesync/deploy/`**（自包含目录），整个文件夹拷到 NAS 即可：
+部署入口是 **`tunesync/deploy/`**。注意仓库里只提交了 Dockerfile、compose、env 模板这些**骨架**：
+`app/ config/ frontend/ tests/` 和 `requirements*.txt` 是 `tools\pack-deploy.cmd` 生成的**同步副本**，
+按 `.gitignore` 不入库。所以**从源码检出或下载压缩包后，先在仓库根同步一次**（只需在开发机做，NAS 上不用）：
+
+```bat
+tools\pack-deploy.cmd
+```
+
+同步后 `tunesync/deploy/` 才是自包含目录，整个文件夹拷到 NAS，在该目录内启动：
 
 ```bash
 # 1) 三个前置准备：
@@ -147,6 +155,10 @@ docker compose up -d --build
 
 # 4) 打开 http://<NAS_IP>:8066 ，首次进入引导创建管理员账号
 ```
+
+> 漏跑 `pack-deploy.cmd` 时，构建会在 `COPY requirements.txt` / `COPY app/` 处报
+> `failed to calculate checksum ... not found`——这不是 `.dockerignore` 或大小写问题，
+> 而是构建上下文（`deploy/`）里缺少同步副本，补跑一次即可。
 
 > compose 里**必须保留 `target: runtime`**：Dockerfile 的 test stage 排在最后，
 > 不指定会把跑 pytest 的镜像当服务器部署（容器无限重启跑测试）。
