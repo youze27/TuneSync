@@ -1,7 +1,7 @@
 {
   "name": "tunesync-frontend",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "TuneSync 自托管歌单同步引擎 · Vue3 管理界面",
   "scripts": {
