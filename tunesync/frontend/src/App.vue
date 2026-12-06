@@ -166,6 +166,7 @@ const menus = [
   { path: '/sources', label: '音源管理', icon: 'Headset' },
   { path: '/playlists', label: '歌单广场', icon: 'Collection' },
   { path: '/playlist-manager', label: '歌单管理', icon: 'Delete' },
+  { path: '/charts', label: '热歌榜单', icon: 'Trophy' },
   { path: '/library', label: '本地乐库', icon: 'FolderOpened' },
   { path: '/targets', label: '推送平台', icon: 'Link' },
   { path: '/runs', label: '运行历史', icon: 'Clock' },

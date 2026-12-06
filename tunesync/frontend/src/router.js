@@ -12,6 +12,7 @@ const routes = [
   { path: '/sources', name: 'sources', component: () => import('./pages/Sources.vue'), meta: { title: '音源管理' } },
   { path: '/playlists', name: 'playlists', component: () => import('./pages/Playlists.vue'), meta: { title: '歌单广场' } },
   { path: '/playlist-manager', name: 'playlist-manager', component: () => import('./pages/PlaylistManager.vue'), meta: { title: '歌单管理' } },
+  { path: '/charts', name: 'charts', component: () => import('./pages/Charts.vue'), meta: { title: '热歌榜单' } },
   { path: '/library', name: 'library', component: () => import('./pages/Library.vue'), meta: { title: '本地乐库' } },
   { path: '/targets', name: 'targets', component: () => import('./pages/Targets.vue'), meta: { title: '推送平台' } },
   { path: '/scrape', name: 'scrape', component: () => import('./pages/Scrape.vue'), meta: { title: '刮削设置' } },

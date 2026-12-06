@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import agent, auth, lxbridge, pipeline, plan_model, platforms, recommender, resolver, scheduler, taste, writers
+from . import agent, auth, charts, lxbridge, pipeline, plan_model, platforms, recommender, resolver, scheduler, taste, writers
 from .core import (CATEGORIES, CATMAP, CONFIG, _apply_host, db, emit, host_alias,
                    kv_get, kv_set, log_api, merged_config, merged_targets, now,
                    running_in_container, source_cfg)
@@ -1365,6 +1365,100 @@ def library_dedupe(body: DedupeIn):
 @router.get("/library/dedupe/status", tags=["本地库"])
 def library_dedupe_status():
     return resolver.dedupe_state()
+
+
+# ------------------------------------------------------------------ 热歌榜单
+
+@router.get("/charts", tags=["热歌榜单"])
+def charts_platforms():
+    """平台清单 + 是否可推送。不联网，前端据此渲染平台卡片与勾选框。"""
+    out = []
+    for key, m in charts.CHART_PLATFORMS.items():
+        item = {"key": key, "name": m["name"], "icon": m["icon"],
+                "supported": m["supported"]}
+        if not m["supported"]:
+            item["reason"] = m.get("reason", "暂未接入")
+        out.append(item)
+    return {"platforms": out}
+
+
+@router.get("/charts/config", tags=["热歌榜单"])
+def charts_get_config():
+    """当前推送配置：启用平台、Top N、每平台上限、目标端。"""
+    return charts.get_config()
+
+
+@router.put("/charts/config", tags=["热歌榜单"])
+def charts_put_config(body: dict):
+    """保存推送配置（用户勾选/取消的平台即写这里）。"""
+    cfg = charts.set_config(body or {})
+    return cfg
+
+
+@router.get("/charts/status", tags=["热歌榜单"])
+def charts_get_status():
+    """最近一次同步结果（含进行中标记由前端轮询推断）。"""
+    return charts.get_status()
+
+
+@router.post("/charts/sync", tags=["热歌榜单"])
+def charts_sync():
+    """手动立即同步：后台线程执行，接口立即返回。
+
+    内部有互斥锁 + 待补跑队列：若上一轮仍在跑，本轮会被记入队列、结束后自动补跑，
+    不会漏掉任何一次更新（也不会同时跑两轮把目标端写爆）。
+    """
+    threading.Thread(target=charts.sync_charts, name="charts-sync", daemon=True).start()
+    return {"ok": True, "detail": "已在后台开始同步热歌榜单（若上一轮仍在进行，将排队补跑）"}
+
+
+@router.get("/charts/progress", tags=["热歌榜单"])
+def charts_progress():
+    """同步实时进度（任务中心「热歌榜单同步」卡片轮询）。
+
+    running=true 时 phase/current/charts_done/charts_total 表示本轮进展；
+    last 字段带最近一轮落盘结果，空闲时卡片展示它。
+    """
+    return charts.get_progress()
+
+
+@router.get("/charts/types", tags=["热歌榜单"])
+def charts_types():
+    """所有平台榜单类型（剥前缀后的名字）去重列表，供「按类型勾选」多选框。"""
+    return {"types": charts.available_types()}
+
+
+@router.get("/charts/{platform}", tags=["热歌榜单"])
+def charts_list(platform: str):
+    """某平台的可推送榜单列表（联网拉取，服务端缓存 6h）。
+
+    不支持的平台（酷我/咪咕）或拼错 key 一律 404，前端不会落到这个分支。
+    """
+    if platform not in charts.CHART_PLATFORMS or not charts.CHART_PLATFORMS[platform]["supported"]:
+        raise HTTPException(404, f"平台 {platform} 暂不可拉取榜单")
+    try:
+        items = charts.list_charts(platform)
+    except charts.PlatformError as e:
+        raise HTTPException(502, str(e))
+    except Exception as e:
+        raise HTTPException(502, f"拉取榜单失败：{str(e)[:200]}")
+    return {"key": platform, "name": charts.CHART_PLATFORMS[platform]["name"],
+            "charts": items}
+
+
+@router.get("/charts/{platform}/{chart_id}/tracks", tags=["热歌榜单"])
+def charts_tracks(platform: str, chart_id: str, top_n: int = 30):
+    """榜单前 top_n 首预览（联网拉取，缓存 30min）。仅用于前端展示，不参与推送。"""
+    if platform not in charts.CHART_PLATFORMS or not charts.CHART_PLATFORMS[platform]["supported"]:
+        raise HTTPException(404, f"平台 {platform} 暂不可拉取榜单")
+    top_n = max(1, min(50, int(top_n)))
+    try:
+        tracks = charts.fetch_chart(platform, chart_id, top_n)
+    except charts.PlatformError as e:
+        raise HTTPException(502, str(e))
+    except Exception as e:
+        raise HTTPException(502, f"拉取曲目失败：{str(e)[:200]}")
+    return {"platform": platform, "chart_id": chart_id, "tracks": tracks}
 
 
 # ------------------------------------------------------------------ 登录

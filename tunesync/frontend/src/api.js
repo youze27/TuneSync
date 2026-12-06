@@ -246,3 +246,25 @@ export async function agentChat(body, onEvent) {
     try { onEvent(JSON.parse(tail.slice(5).trim())) } catch { /* 忽略坏帧 */ }
   }
 }
+
+// ───────────────────────────── 热歌榜单
+
+/** 平台清单（含是否可推送 / 未接入原因）。不联网，打开页面即可渲染。 */
+export const getChartPlatforms = () => http.get('/charts')
+/** 跨平台去重后的榜单「类型」列表，供按类型勾选。 */
+export const getChartTypes = () => http.get('/charts/types')
+/** 某平台可推送的榜单列表。联网、服务端缓存 6h。 */
+export const getChartList = (platform) => http.get(`/charts/${platform}`)
+/** 单榜单 Top N 预览。 */
+export const getChartTracks = (platform, chartId, topN = 30) =>
+  http.get(`/charts/${platform}/${chartId}/tracks`, { params: { top_n: topN } })
+/** 当前推送配置（目标端 / 类型 / Top N / 是否下载缺歌）。 */
+export const getChartConfig = () => http.get('/charts/config')
+/** 保存推送配置。 */
+export const putChartConfig = (body) => http.put('/charts/config', body)
+/** 最近一次同步结果。 */
+export const getChartStatus = () => http.get('/charts/status')
+/** 同步实时进度（任务中心轮询）：running/phase/current/charts_done/… + last 最近结果。 */
+export const getChartProgress = () => http.get('/charts/progress')
+/** 手动立即同步（后台执行，立即返回）。 */
+export const syncCharts = () => http.post('/charts/sync')

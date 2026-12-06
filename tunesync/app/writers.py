@@ -157,6 +157,26 @@ class NavidromeWriter(PlaylistWriter):
             time.sleep(5)
         return False
 
+    def wait_scan_done(self, timeout=600):
+        """等一轮完整扫描结束。startScan 是异步的：刚触发时 getScanStatus 可能仍报
+        scanning=False，直接等 False 会在扫描真正开始前就放行，新文件还没入库就被
+        判「未定位到歌曲」。所以先等它变 True（最多 20s，等不到就当快速扫描已跑完），
+        再等它变回 False。"""
+        time.sleep(2)
+        t0 = time.time()
+        seen = False
+        while time.time() - t0 < timeout:
+            try:
+                scanning = bool((self._api("getScanStatus").get("scanStatus") or {}).get("scanning"))
+            except Exception:
+                return True   # 拿不到状态就不再干等
+            if scanning:
+                seen = True
+            elif seen or time.time() - t0 > 20:
+                return True
+            time.sleep(3)
+        return True
+
     def _songs(self, query):
         j = self._api("search3", {"query": query, "songCount": SEARCH_LIMIT,
                                   "artistCount": 0, "albumCount": 0})
@@ -201,7 +221,12 @@ class NavidromeWriter(PlaylistWriter):
             sid = self.find_song(title, artist)
             (ids.append(sid) if sid else missing.append(f"{title} - {artist}"))
         if not ids:
-            raise RuntimeError("未在 Navidrome 中定位到歌曲（可能尚未扫描完成）")
+            raise RuntimeError(
+                f"榜单 {len(tracks)} 首歌在 Navidrome 里 0 首定位到。"
+                f"常见原因：① 新下载的歌还没扫描入库（稍后重推即可）；"
+                f"② 文件标签与榜单信息对不上（下载源返回了别版本）；"
+                f"③ 下载目录不在 Navidrome 媒体库范围内。"
+                f"缺的如：{missing[0] if missing else '?'} 等")
         pid = self._playlist_id(name)
         # songId 全塞进一次请求，URL 会涨到几千字符；反向代理或 Navidrome
         # 自身一截断，表现出来就是「歌单少了半截」而且不报错。
