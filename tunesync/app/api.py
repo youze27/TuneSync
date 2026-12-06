@@ -968,6 +968,9 @@ def _quick_lx_one(script, name, platform):
     if platform == "kw":
         # GD 音乐台不支持 source=kuwo，kw 脚本改配酷我官方搜索
         cfg.update({"search": resolver.KUWO_LX_SEARCH, **resolver.KUWO_LX_FIELDS})
+    elif platform in resolver.OFFICIAL_LX_SEARCH:
+        # wy/kg 优先平台官方搜索（GD 音乐台是单点，挂了会拖垮所有 LX 源）
+        cfg.update(dict(resolver.OFFICIAL_LX_SEARCH[platform]))
     else:
         # 模板里 {kw}/{limit} 是 resolver 填歌名用的占位符，不能 str.format，只换 {src}
         cfg["search"] = resolver.DEFAULT_LX_SEARCH.replace(

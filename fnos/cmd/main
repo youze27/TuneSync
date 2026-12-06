@@ -1,23 +1,45 @@
 #!/bin/bash
 
+# TuneSync 自管 Docker 生命周期：不声明 docker-project 资源，
+# fnOS 只通过 main start/stop/status 管理应用，compose 由本脚本拉起，
+# 避免安装期 fnOS 在 install_callback 之前自行 compose up 导致找不到镜像。
+
+COMPOSE_FILE="$TRIM_APPDEST/docker/docker-compose.yaml"
 CONTAINER_NAME="tunesync"
 IMAGE_NAME="tunesync:2.0.0"
 IMG_TAR="$TRIM_APPDEST/docker/images/tunesync-2.0.0.tar.gz"
 
+# 调试埋点（稳定后可移除）
+echo "[$(date '+%F %T')] main $1 uid=$(id -u) APPDEST=$TRIM_APPDEST" >> /tmp/ts-debug.log 2>&1
+
+ensure_image() {
+  if ! docker image inspect "$IMAGE_NAME" >/dev/null 2>&1; then
+    [ -f "$IMG_TAR" ] && docker load -i "$IMG_TAR" >/dev/null 2>&1 || true
+  fi
+}
+
 is_running() {
-  docker inspect "$CONTAINER_NAME" 2>/dev/null | grep -q '"Status": "running"'
+  [ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER_NAME" 2>/dev/null)" = "true" ]
 }
 
 case "$1" in
   start)
-    # 镜像保险：理论上 install_callback 已加载，这里幂等兜底（失败不阻塞，交由
-    # docker-project 启动报错，错误会写入 TRIM_TEMP_LOGFILE）
+    ensure_image
     if ! docker image inspect "$IMAGE_NAME" >/dev/null 2>&1; then
-      [ -f "$IMG_TAR" ] && docker load -i "$IMG_TAR" >/dev/null 2>&1 || true
+      echo "本地镜像 $IMAGE_NAME 缺失且加载失败" > "$TRIM_TEMP_LOGFILE"
+      exit 1
+    fi
+    if ! docker compose -f "$COMPOSE_FILE" up -d >> "$TRIM_TEMP_LOGFILE" 2>&1; then
+      echo "docker compose 启动失败，详见上方输出" > "$TRIM_TEMP_LOGFILE"
+      exit 1
     fi
     exit 0
     ;;
   stop)
+    if is_running; then
+      docker compose -f "$COMPOSE_FILE" stop >> "$TRIM_TEMP_LOGFILE" 2>&1 || \
+        docker stop "$CONTAINER_NAME" >/dev/null 2>&1
+    fi
     exit 0
     ;;
   status)

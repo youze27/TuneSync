@@ -588,6 +588,25 @@ LX_SEARCH_SOURCES = {"wy": "netease", "kg": "kugou", "kw": "kuwo",
 DEFAULT_LX_SEARCH = ("https://music-api.gdstudio.xyz/api.php?types=search&source={src}"
                      "&name={kw}&count={limit}&pages=1")
 
+# GD 音乐台是单点（2026-12 实测一度整体 503），wy/kg 优先走平台官方搜索：
+# 模板返回的 musicInfo 由 _lx_music_info 补齐平台 id（wy→songid、kg→hash），
+# 与 GD 返回的条目同构，musicUrl 侧脚本无感知。
+OFFICIAL_LX_SEARCH = {
+    "wy": {
+        "search": ("https://music.163.com/api/search/get/web?s={kw}&type=1&limit={limit}"),
+        "list_path": "result.songs", "id_field": "id", "title_field": "name",
+        "artist_field": "artists", "album_field": "", "cover_field": "",
+        "lrc_field": "",
+    },
+    "kg": {
+        "search": ("http://mobilecdn.kugou.com/api/v3/search/song"
+                   "?keyword={kw}&pagesize={limit}&page=1"),
+        "list_path": "data.info", "id_field": "hash", "title_field": "songname",
+        "artist_field": "singername", "album_field": "album_name",
+        "cover_field": "", "lrc_field": "",
+    },
+}
+
 # GD 音乐台不支持 source=kuwo（400），kw 平台的 LX 脚本改配酷我官方搜索
 # （与「酷我音乐」http 源同款模板，返回 abslist，id 在 MUSICRID 且带 MUSIC_ 前缀）
 KUWO_LX_SEARCH = ("http://search.kuwo.cn/r.s?client=kt&all={kw}&pn=0&rn={limit}&ft=music"

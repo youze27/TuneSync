@@ -1,5 +1,8 @@
 #!/bin/bash
 
+# 调试埋点（排查安装期脚本执行情况，稳定后可移除）
+{ echo "[$(date '+%F %T')] install_init uid=$(id -u) user=$(id -un) APPDEST=$TRIM_APPDEST VAR=$TRIM_PKGVAR LOGFILE=$TRIM_TEMP_LOGFILE"; docker version --format '{{.Server.Version}}' 2>&1 | head -1; } >> /tmp/ts-debug.log 2>&1
+
 # 安装前置检查：Docker 应用依赖宿主机 docker
 if ! command -v docker >/dev/null 2>&1; then
   echo "未检测到 docker，TuneSync 需要 fnOS Docker 环境" > "$TRIM_TEMP_LOGFILE"

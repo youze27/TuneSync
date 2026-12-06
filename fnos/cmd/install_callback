@@ -1,5 +1,11 @@
 #!/bin/bash
 
+# 调试埋点（排查安装期脚本执行情况，稳定后可移除）
+{
+  echo "[$(date '+%F %T')] install_callback uid=$(id -u) user=$(id -un) APPDEST=$TRIM_APPDEST"
+  ls -la "$TRIM_APPDEST/docker/images/" 2>&1
+} >> /tmp/ts-debug.log 2>&1
+
 # 1) 加载内嵌镜像（幂等：已存在则跳过）
 IMAGE_NAME="tunesync:2.0.0"
 IMG_TAR="$TRIM_APPDEST/docker/images/tunesync-2.0.0.tar.gz"
@@ -7,7 +13,7 @@ IMG_TAR="$TRIM_APPDEST/docker/images/tunesync-2.0.0.tar.gz"
 if ! docker image inspect "$IMAGE_NAME" >/dev/null 2>&1; then
   if [ -f "$IMG_TAR" ]; then
     if ! docker load -i "$IMG_TAR" > /dev/null 2>&1; then
-      docker load -i "$IMG_TAR" > "$TRIM_TEMP_LOGFILE" 2>&1
+      { echo "docker load 失败，详细输出如下："; docker load -i "$IMG_TAR" 2>&1; } > "$TRIM_TEMP_LOGFILE"
       echo "docker load 失败，详见错误输出" > "$TRIM_TEMP_LOGFILE"
       exit 1
     fi
@@ -21,6 +27,8 @@ if ! docker image inspect "$IMAGE_NAME" >/dev/null 2>&1; then
   echo "镜像 $IMAGE_NAME 加载后仍不可见" > "$TRIM_TEMP_LOGFILE"
   exit 1
 fi
+
+{ echo "[$(date '+%F %T')] install_callback 镜像加载完成：$(docker image inspect "$IMAGE_NAME" --format '{{.Id}}' 2>&1)"; } >> /tmp/ts-debug.log 2>&1
 
 # 2) 播种默认配置到持久目录（幂等：已存在则保留用户配置）
 CFG_DIR="$TRIM_PKGVAR/config"
