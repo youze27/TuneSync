@@ -5,6 +5,9 @@
 services:
   tunesync:
     image: tunesync:2.0.0
+    # 镜像由安装脚本从内嵌 tar 包 docker load，绝不从 registry 拉取：
+    # 不写这行 fnOS 启动应用时会先去 docker.io pull，国内网络直接超时导致安装失败
+    pull_policy: never
     container_name: tunesync
     restart: unless-stopped
     ports:
