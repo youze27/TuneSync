@@ -1,0 +1,27 @@
+[
+  {
+    "stepTitle": "音乐库",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "TuneSync 需要一个本地音乐库目录，建议与飞牛音乐 / Navidrome 的扫描目录保持一致，下载的歌曲会直接落入该目录。"
+      },
+      {
+        "type": "text",
+        "field": "wizard_media_dir",
+        "label": "音乐库目录（NAS 绝对路径）",
+        "initValue": "/vol1/media/music",
+        "rules": [
+          {
+            "required": true,
+            "message": "请填写音乐库目录"
+          },
+          {
+            "pattern": "^/.+",
+            "message": "请填写以 / 开头的绝对路径"
+          }
+        ]
+      }
+    ]
+  }
+]

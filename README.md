@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="image/icon.png" width="110" alt="TuneSync 图标"/>
+
 # TuneSync
 
 **自托管歌单同步引擎 —— 让 NAS 里的音乐库自己长出新歌单**

@@ -1,0 +1,8 @@
+{
+  "defaults": {
+    "run-as": "package"
+  },
+  "username": "tunesync",
+  "groupname": "tunesync",
+  "join-groups": ["docker"]
+}

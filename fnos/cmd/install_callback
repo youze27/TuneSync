@@ -1,0 +1,34 @@
+#!/bin/bash
+
+# 1) 加载内嵌镜像（幂等：已存在则跳过）
+IMAGE_NAME="tunesync:2.0.0"
+IMG_TAR="$TRIM_APPDEST/docker/images/tunesync-2.0.0.tar.gz"
+
+if ! docker image inspect "$IMAGE_NAME" >/dev/null 2>&1; then
+  if [ -f "$IMG_TAR" ]; then
+    if ! docker load -i "$IMG_TAR" > /dev/null 2>&1; then
+      docker load -i "$IMG_TAR" > "$TRIM_TEMP_LOGFILE" 2>&1
+      echo "docker load 失败，详见错误输出" > "$TRIM_TEMP_LOGFILE"
+      exit 1
+    fi
+  else
+    echo "镜像包缺失：$IMG_TAR" > "$TRIM_TEMP_LOGFILE"
+    exit 1
+  fi
+fi
+
+if ! docker image inspect "$IMAGE_NAME" >/dev/null 2>&1; then
+  echo "镜像 $IMAGE_NAME 加载后仍不可见" > "$TRIM_TEMP_LOGFILE"
+  exit 1
+fi
+
+# 2) 播种默认配置到持久目录（幂等：已存在则保留用户配置）
+CFG_DIR="$TRIM_PKGVAR/config"
+mkdir -p "$CFG_DIR" "$TRIM_PKGVAR/data"
+for f in config.yaml categories.yaml; do
+  if [ ! -f "$CFG_DIR/$f" ] && [ -f "$TRIM_APPDEST/docker/config/$f" ]; then
+    cp "$TRIM_APPDEST/docker/config/$f" "$CFG_DIR/$f"
+  fi
+done
+
+exit 0

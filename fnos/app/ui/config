@@ -1,0 +1,13 @@
+{
+  ".url": {
+    "tunesync.main": {
+      "title": "TuneSync",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "http",
+      "port": "8066",
+      "url": "/",
+      "allUsers": true
+    }
+  }
+}

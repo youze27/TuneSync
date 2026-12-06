@@ -1,0 +1,16 @@
+appname=tunesync
+version=2.0.0
+display_name=TuneSync
+desc=多平台歌单同步引擎：热歌榜单同步（网易云/QQ/酷狗）、歌单互推、推送飞牛音乐 / Navidrome，AI 选歌助手。安装后从桌面卡片打开管理界面，首次访问需创建管理员账号。
+source=thirdparty
+platform=x86
+maintainer=youze27
+maintainer_url=https://github.com/youze27/TuneSync
+distributor=youze27
+distributor_url=https://github.com/youze27/TuneSync
+desktop_uidir=ui
+desktop_applaunchname=tunesync.main
+service_port=8066
+checkport=true
+ctl_stop=true
+changelog=v2.0.0：新增热歌榜单同步（网易云/QQ/酷狗）、榜单推送；执行时间选择器修复；界面优化。

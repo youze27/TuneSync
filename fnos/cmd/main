@@ -1,0 +1,26 @@
+#!/bin/bash
+
+CONTAINER_NAME="tunesync"
+
+is_running() {
+  docker inspect "$CONTAINER_NAME" 2>/dev/null | grep -q '"Status": "running"'
+}
+
+case "$1" in
+  start)
+    exit 0
+    ;;
+  stop)
+    exit 0
+    ;;
+  status)
+    if is_running; then
+      exit 0
+    fi
+    exit 3
+    ;;
+  *)
+    echo "Unsupported action: $1" > "$TRIM_TEMP_LOGFILE"
+    exit 1
+    ;;
+esac

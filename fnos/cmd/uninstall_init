@@ -1,0 +1,6 @@
+#!/bin/bash
+
+# 卸载前移除本应用容器（幂等）。持久数据 TRIM_PKGVAR 交由用户决定是否保留。
+docker rm -f tunesync >/dev/null 2>&1 || true
+
+exit 0

@@ -1,0 +1,40 @@
+# TuneSync fnOS Docker 应用编排
+# 镜像由安装脚本（cmd/install_callback）从内嵌 tar 包 docker load，
+# 不依赖任何外部 registry。
+
+services:
+  tunesync:
+    image: tunesync:2.0.0
+    container_name: tunesync
+    restart: unless-stopped
+    ports:
+      # 容器内固定 8066（与 config.yaml server.port 一致），宿主机端口 = manifest.service_port
+      - "${TRIM_SERVICE_PORT:-8066}:8066"
+    volumes:
+      # 配置：持久目录，安装时播种默认值，升级保留用户修改
+      - "${TRIM_PKGVAR}/config:/app/tunesync/config"
+      # SQLite 状态库、日志、下载临时区
+      - "${TRIM_PKGVAR}/data:/app/data"
+      # 本地音乐库（向导填写；与飞牛音乐 / Navidrome 扫描目录保持一致）
+      - "${wizard_media_dir:-/vol1/media/music}:/music"
+      # 飞牛音乐 music.db 所在目录（直写是飞牛唯一的写入方式）
+      - "${TS_FEINIU_DB:-/usr/local/apps/@appdata/trim.music/db}:/feiniu-db"
+      # 飞牛封面实体文件目录
+      - "${TS_FEINIU_COVER:-/vol1/@appmeta/trim.music/cover}:/feiniu-cover"
+      # AI 智能体听歌画像（只读数据；路径不存在时 docker 会创建空目录，功能自动降级）
+      - "${TS_SPINDLE_DIR:-/vol1/docker/volumes/spindle_spindle-data/_data}:/spindle:ro"
+      - "${TS_NAVIDROME_DIR:-/vol1/1000/navidrome/data}:/nddata:ro"
+    environment:
+      - TZ=${TRIM_SYS_TIMEZONE:-Asia/Shanghai}
+      - SPINDLE_DB=/spindle/stats.db
+      - NAVIDROME_DB=/nddata/navidrome.db
+      - TUNESYNC_HOST=${TUNESYNC_HOST:-}
+    extra_hosts:
+      # Navidrome / 飞牛网关 / 音源跑在宿主机时，容器内 127.0.0.1 靠它解析过去
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8066/api/health', timeout=4).read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
